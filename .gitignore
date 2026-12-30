@@ -1,0 +1,17 @@
+# macOS
+.DS_Store
+
+# Xcode user-specific data (contains your macOS username and local UI state)
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+
+# Build output
+build/
+DerivedData/
+*.dmg
+
+# Swift Package Manager
+.build/
+.swiftpm/

@@ -32,6 +32,77 @@ enum DMGFormat: String, CaseIterable, Identifiable {
         case .udrw: "Contents can be modified after mounting. Not recommended for distribution."
         }
     }
+
+    // MARK: Format guide details
+
+    /// Labels for `sizeRating`, from 1 (largest file) to 4 (smallest file).
+    static let sizeLabels = ["Largest", "Medium", "Small", "Smallest"]
+    /// Labels for speed ratings, from 1 (slowest) to 4 (fastest).
+    static let speedLabels = ["Slow", "Moderate", "Fast", "Fastest"]
+
+    var isRecommended: Bool { self == .udzo }
+
+    var isWritable: Bool { self == .udrw }
+
+    var compression: String {
+        switch self {
+        case .udzo: "zlib (level 9)"
+        case .ulfo: "LZFSE"
+        case .ulmo: "LZMA"
+        case .udbz: "bzip2"
+        case .udro, .udrw: "None"
+        }
+    }
+
+    var compatibility: String {
+        switch self {
+        case .udzo, .udro, .udrw: "All macOS versions"
+        case .udbz: "Mac OS X 10.4 or later"
+        case .ulfo: "macOS 10.11 El Capitan or later"
+        case .ulmo: "macOS 10.15 Catalina or later"
+        }
+    }
+
+    /// How small the resulting file is: 1 = largest, 4 = smallest.
+    var sizeRating: Int {
+        switch self {
+        case .udro, .udrw: 1
+        case .udzo: 2
+        case .ulfo, .udbz: 3
+        case .ulmo: 4
+        }
+    }
+
+    /// How quickly PackMate can create the image: 1 = slowest, 4 = fastest.
+    var creationSpeed: Int {
+        switch self {
+        case .ulmo: 1
+        case .udzo, .udbz: 2
+        case .ulfo: 3
+        case .udro, .udrw: 4
+        }
+    }
+
+    /// How quickly users can open (mount) the image: 1 = slowest, 4 = fastest.
+    var openingSpeed: Int {
+        switch self {
+        case .udbz: 1
+        case .ulmo: 2
+        case .udzo: 3
+        case .ulfo, .udro, .udrw: 4
+        }
+    }
+
+    var bestFor: String {
+        switch self {
+        case .udzo: "Public downloads that must open on any Mac. The safe default when you're not sure."
+        case .ulfo: "Modern apps that target recent macOS. Smaller than UDZO and very quick to open."
+        case .ulmo: "Large apps where download size matters most. Takes longer to create."
+        case .udbz: "Compatibility with older tools only. Prefer ULFO or ULMO for new projects."
+        case .udro: "Local testing or archives on fast storage, where file size doesn't matter."
+        case .udrw: "Work-in-progress images you plan to edit later. Convert to a compressed format before distributing."
+        }
+    }
 }
 
 /// File system used for the volume inside the DMG.

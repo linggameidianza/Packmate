@@ -7,6 +7,8 @@ struct OptionsForm: View {
     @Binding var backgroundImage: NSImage?
     @State private var backgroundImageName = ""
     @State private var descriptionAssistant = DescriptionAssistant()
+    @AppStorage(FormatGuideView.highlightKey) private var formatGuideHighlight = DMGFormat.udzo.rawValue
+    @Environment(\.openWindow) private var openWindow
     let app: AppBundleInfo?
     let signingIdentities: [String]
 
@@ -39,10 +41,14 @@ struct OptionsForm: View {
                     }
                 }
             }
-            Picker("Format", selection: $options.format) {
-                ForEach(DMGFormat.allCases) { format in
-                    Text(format.title).tag(format)
+            HStack {
+                Picker("Format", selection: $options.format) {
+                    ForEach(DMGFormat.allCases) { format in
+                        Text(format.title).tag(format)
+                    }
                 }
+                HelpLink(action: showFormatGuide)
+                    .help("Compare disk image formats")
             }
             Picker("File System", selection: $options.fileSystem) {
                 ForEach(DMGFileSystem.allCases) { fileSystem in
@@ -57,6 +63,12 @@ struct OptionsForm: View {
             Text(options.format.detail)
                 .foregroundStyle(.secondary)
         }
+    }
+
+    /// Opens the format guide scrolled to the currently selected format.
+    private func showFormatGuide() {
+        formatGuideHighlight = options.format.rawValue
+        openWindow(id: FormatGuideView.windowID)
     }
 
     // MARK: - Contents & Description

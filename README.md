@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="MyApp/Assets.xcassets/AppIcon.appiconset/icon_128x128@2x.png" width="160" alt="PackMate icon">
+  <img src="PackMate/Assets.xcassets/AppIcon.appiconset/icon_128x128@2x.png" width="160" alt="PackMate icon">
 </p>
 
 <h1 align="center">PackMate</h1>
@@ -19,6 +19,7 @@ Distributing a Mac app outside the App Store usually means wrestling with `hdiut
 ### 📦 Packaging
 - Drag & drop an `.app` bundle (or pick one) — name, version, build, bundle ID, minimum macOS, and size are read automatically
 - Multiple disk image formats: **UDZO**, **ULFO**, **ULMO**, **UDBZ**, **UDRO**, **UDRW**
+- Built-in **Disk Image Formats Guide** (Help menu or **⌘?**) comparing compression, compatibility, file size, speed, and best use for each format
 - **HFS+** or **APFS** volumes
 - Custom volume name and output file name
 - App bundle is copied with `ditto`, preserving symlinks, extended attributes, and the existing code signature
@@ -63,14 +64,14 @@ Generate or polish the app description using the **on-device** Foundation Models
    ```bash
    git clone https://github.com/linggameidianza/Packmate.git
    ```
-2. Open `Untitled Project.xcodeproj` in Xcode.
+2. Open `PackMate.xcodeproj` in Xcode.
 3. In **Signing & Capabilities**, set your own **Team** and change the bundle identifier (`com.example.PackMate`) to one you own.
 4. Build and run (**⌘R**).
 
 ## Usage
 
 1. Drop an `.app` onto the left panel.
-2. Adjust the options on the right — the preview updates as you go.
+2. Adjust the options on the right — the preview updates as you go. Not sure which format to choose? Click the **ⓘ** button next to **Format**.
 3. Optionally write a description, or let Apple Intelligence draft one for you.
 4. Click **Create DMG** (**⌘B**).
 
@@ -96,6 +97,7 @@ The first time you build with a custom layout, macOS asks for permission to let 
 | `DMGOptions.swift` | Options model and automatic icon layout |
 | `DMGBackgroundView.swift` | Background rendering for the preview and the DMG |
 | `DescriptionAssistant.swift` | Apple Intelligence description writer |
+| `FormatGuideView.swift` | Disk image format guide window and Help menu |
 | `AppBundleInfo.swift` | Reads metadata from the selected `.app` |
 | `Shell.swift` | Runs command-line tools and computes checksums |
 

@@ -14,6 +14,16 @@
 
 Distributing a Mac app outside the App Store usually means wrestling with `hdiutil`, AppleScript, and Finder window settings. **PackMate** wraps that whole workflow in a native SwiftUI app: drop in your `.app`, tweak how the installer window should look, and click **Create DMG**.
 
+## Interface
+
+PackMate uses a three-column layout:
+
+- **Sidebar** — the selected app's details, a summary of the output settings (click any row to jump to its setting), and build activity.
+- **Canvas** — a large live preview of the Finder window your users will see, scaled to fit and updated as you change options. Drop an app anywhere on it to begin.
+- **Inspector** — every option, organized into **General**, **Contents**, **Appearance**, and **Signing** tabs.
+
+Build progress and results appear in a panel at the bottom of the canvas, with quick actions to show the DMG in Finder, open it, or copy its checksum.
+
 ## Features
 
 ### 📦 Packaging
@@ -70,9 +80,9 @@ Generate or polish the app description using the **on-device** Foundation Models
 
 ## Usage
 
-1. Drop an `.app` onto the left panel.
-2. Adjust the options on the right — the preview updates as you go. Not sure which format to choose? Click the **ⓘ** button next to **Format**.
-3. Optionally write a description, or let Apple Intelligence draft one for you.
+1. Drop an `.app` onto the canvas, or click **Choose App** (**⌘O**).
+2. Adjust the options in the inspector — the preview updates as you go. Not sure which format to choose? Click the **ⓘ** button next to **Format**.
+3. Optionally write a description in the **Contents** tab, or let Apple Intelligence draft one for you.
 4. Click **Create DMG** (**⌘B**).
 
 The first time you build with a custom layout, macOS asks for permission to let PackMate control **Finder**. You can change this later in **System Settings › Privacy & Security › Automation**. If permission is denied, the DMG is still created — just without the custom window layout.
@@ -90,9 +100,10 @@ The first time you build with a custom layout, macOS asks for permission to let 
 | File | Purpose |
 |---|---|
 | `PackMateApp.swift` | App entry point |
-| `ContentView.swift` | Main window layout and toolbar |
-| `OptionsForm.swift` | All customization options |
-| `SidebarViews.swift` | Drop zone, app info, window preview, build status |
+| `ContentView.swift` | Main window layout, toolbar, and inspector |
+| `SidebarViews.swift` | Sidebar summary and the live DMG window preview |
+| `CanvasView.swift` | Canvas, empty state, build status panel, and build log |
+| `OptionsForm.swift` | Inspector tabs with all customization options |
 | `DMGBuilder.swift` | The conversion pipeline (`hdiutil`, Finder layout, signing) |
 | `DMGOptions.swift` | Options model and automatic icon layout |
 | `DMGBackgroundView.swift` | Background rendering for the preview and the DMG |

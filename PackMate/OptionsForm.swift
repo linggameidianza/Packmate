@@ -1,46 +1,129 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Form containing every DMG customization option.
-struct OptionsForm: View {
+/// The sections of the inspector.
+enum InspectorTab: String, CaseIterable, Identifiable {
+    case general, contents, appearance, signing
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .general: "General"
+        case .contents: "Contents"
+        case .appearance: "Appearance"
+        case .signing: "Signing"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .general: "gearshape"
+        case .contents: "doc.on.doc"
+        case .appearance: "paintpalette"
+        case .signing: "checkmark.seal"
+        }
+    }
+}
+
+/// Inspector column: a tab switcher above the options for the selected tab.
+struct InspectorView: View {
+    @Binding var tab: InspectorTab
     @Binding var options: DMGOptions
     @Binding var backgroundImage: NSImage?
-    @State private var backgroundImageName = ""
-    @State private var descriptionAssistant = DescriptionAssistant()
-    @AppStorage(FormatGuideView.highlightKey) private var formatGuideHighlight = DMGFormat.udzo.rawValue
-    @Environment(\.openWindow) private var openWindow
+    let descriptionAssistant: DescriptionAssistant
     let app: AppBundleInfo?
     let signingIdentities: [String]
 
     var body: some View {
+        VStack(spacing: 0) {
+            Picker("Section", selection: $tab) {
+                ForEach(InspectorTab.allCases) { tab in
+                    Image(systemName: tab.systemImage)
+                        .accessibilityLabel(tab.title)
+                        .help(tab.title)
+                        .tag(tab)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+
+            Divider()
+
+            OptionsForm(
+                tab: tab,
+                options: $options,
+                backgroundImage: $backgroundImage,
+                descriptionAssistant: descriptionAssistant,
+                app: app,
+                signingIdentities: signingIdentities
+            )
+        }
+    }
+}
+
+/// The DMG options belonging to one inspector tab.
+struct OptionsForm: View {
+    let tab: InspectorTab
+    @Binding var options: DMGOptions
+    @Binding var backgroundImage: NSImage?
+    let descriptionAssistant: DescriptionAssistant
+    let app: AppBundleInfo?
+    let signingIdentities: [String]
+
+    @AppStorage(FormatGuideView.highlightKey) private var formatGuideHighlight = DMGFormat.udzo.rawValue
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
         Form {
-            generalSection
-            contentSection
-            layoutSection
-            signingSection
+            switch tab {
+            case .general:
+                diskImageSection
+                formatSection
+            case .contents:
+                itemsSection
+                readmeSection
+                licenseSection
+            case .appearance:
+                windowSection
+                if options.customizeLayout {
+                    backgroundSection
+                    if options.backgroundStyle != .none {
+                        overlaySection
+                    }
+                }
+            case .signing:
+                signingSection
+                afterBuildSection
+            }
         }
         .formStyle(.grouped)
     }
 
     // MARK: - General
 
-    private var generalSection: some View {
-        Section {
-            TextField("Volume Name", text: $options.volumeName, prompt: Text("Name shown when the DMG is mounted"))
+    private var diskImageSection: some View {
+        Section("Disk Image") {
+            TextField("Volume Name", text: $options.volumeName, prompt: Text(app?.name ?? "Shown when mounted"))
             TextField("File Name", text: $options.outputName, prompt: Text("MyApp-1.0"))
             LabeledContent("Save To") {
-                HStack {
-                    Text(options.outputFolder.path(percentEncoded: false))
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .foregroundStyle(.secondary)
-                    Button("Choose…") {
-                        if let url = FilePicker.chooseFolder(message: "Choose a folder to save the DMG") {
-                            options.outputFolder = url
-                        }
+                Button {
+                    if let url = FilePicker.chooseFolder(message: "Choose a folder to save the DMG") {
+                        options.outputFolder = url
                     }
+                } label: {
+                    Label(options.outputFolder.lastPathComponent, systemImage: "folder")
+                        .lineLimit(1)
                 }
+                .help(options.outputFolder.path(percentEncoded: false))
             }
+        }
+    }
+
+    private var formatSection: some View {
+        Section {
             HStack {
                 Picker("Format", selection: $options.format) {
                     ForEach(DMGFormat.allCases) { format in
@@ -56,9 +139,9 @@ struct OptionsForm: View {
                 }
             }
             .pickerStyle(.segmented)
-            Toggle("Overwrite existing file", isOn: $options.overwrite)
+            Toggle("Replace existing file", isOn: $options.overwrite)
         } header: {
-            Text("General")
+            Text("Format")
         } footer: {
             Text(options.format.detail)
                 .foregroundStyle(.secondary)
@@ -71,34 +154,32 @@ struct OptionsForm: View {
         openWindow(id: FormatGuideView.windowID)
     }
 
-    // MARK: - Contents & Description
+    // MARK: - Contents
 
-    private var contentSection: some View {
-        Section {
+    private var itemsSection: some View {
+        Section("Disk Contents") {
             Toggle(isOn: $options.includeApplicationsLink) {
-                Text("Link to Applications folder")
-                Text("Users can drag the app onto this link to install it.")
+                Text("Applications shortcut")
+                Text("Lets people drag the app straight into Applications.")
             }
             Toggle(isOn: $options.useAppIconForVolume) {
-                Text("Use app icon as volume icon")
-                Text("The disk icon shown on the desktop and in the Finder sidebar.")
+                Text("Use app icon for the disk")
+                Text("Shown on the desktop and in the Finder sidebar.")
             }
+        }
+    }
 
+    private var readmeSection: some View {
+        Section("Read Me") {
             Toggle(isOn: $options.includeReadme) {
-                Text("Include description file")
-                Text("A text file with the app description, version, and installation steps.")
+                Text("Include a Read Me file")
+                Text("Description, version, and installation steps.")
             }
             if options.includeReadme {
-                TextField("Description File Name", text: $options.readmeFileName)
+                TextField("File Name", text: $options.readmeFileName)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("App Description")
-                    TextEditor(text: $options.descriptionText)
-                        .font(.body)
-                        .frame(minHeight: 110)
-                        .scrollContentBackground(.hidden)
-                        .padding(6)
-                        .background(.background, in: RoundedRectangle(cornerRadius: 6))
-                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.quaternary))
+                    Text("Description")
+                    textEditor($options.descriptionText, font: .body)
                         // Lock the editor while Apple Intelligence is writing.
                         .disabled(descriptionAssistant.isGenerating)
                 }
@@ -107,93 +188,94 @@ struct OptionsForm: View {
                     app: app,
                     text: $options.descriptionText
                 )
-                Toggle("Add installation instructions", isOn: $options.includeInstallInstructions)
+                Toggle("Add installation steps", isOn: $options.includeInstallInstructions)
             }
+        }
+    }
 
-            Toggle("Include license file", isOn: $options.includeLicense)
+    private var licenseSection: some View {
+        Section("License") {
+            Toggle("Include a license file", isOn: $options.includeLicense)
             if options.includeLicense {
-                TextField("License File Name", text: $options.licenseFileName)
+                TextField("File Name", text: $options.licenseFileName)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("License Text")
-                    TextEditor(text: $options.licenseText)
-                        .font(.body.monospaced())
-                        .frame(minHeight: 110)
-                        .scrollContentBackground(.hidden)
-                        .padding(6)
-                        .background(.background, in: RoundedRectangle(cornerRadius: 6))
-                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.quaternary))
+                    textEditor($options.licenseText, font: .body.monospaced())
                 }
             }
-        } header: {
-            Text("Contents & Description")
         }
     }
 
     // MARK: - Appearance
 
-    private var layoutSection: some View {
+    private var windowSection: some View {
         Section {
             Toggle(isOn: $options.customizeLayout) {
-                Text("Customize Finder window")
-                Text("Set the window size, icon positions, and background.")
+                Text("Custom Finder window")
+                Text("Window size, icon layout, and background.")
             }
-
             if options.customizeLayout {
-                sliderRow("Window Width", value: $options.windowWidth, range: 400...1000, step: 10, unit: "pt")
-                sliderRow("Window Height", value: $options.windowHeight, range: 300...700, step: 10, unit: "pt")
-                sliderRow("Icon Size", value: $options.iconSize, range: 48...200, step: 4, unit: "pt")
-                sliderRow("Text Size", value: $options.textSize, range: 10...16, step: 1, unit: "pt")
-
-                Picker("Background", selection: $options.backgroundStyle) {
-                    ForEach(DMGBackgroundStyle.allCases) { style in
-                        Text(style.title).tag(style)
-                    }
-                }
-                .pickerStyle(.segmented)
-
-                switch options.backgroundStyle {
-                case .none:
-                    EmptyView()
-                case .solid:
-                    ColorPicker("Background Color", selection: $options.backgroundColor, supportsOpacity: false)
-                case .gradient:
-                    ColorPicker("Start Color", selection: $options.gradientStart, supportsOpacity: false)
-                    ColorPicker("End Color", selection: $options.gradientEnd, supportsOpacity: false)
-                case .image:
-                    LabeledContent("Background Image") {
-                        HStack {
-                            Text(backgroundImageName.isEmpty ? "None selected" : backgroundImageName)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                                .foregroundStyle(.secondary)
-                            Button("Choose…") {
-                                if let url = FilePicker.chooseFile(types: [.image], message: "Choose a background image"),
-                                   let image = NSImage(contentsOf: url) {
-                                    backgroundImage = image
-                                    backgroundImageName = url.lastPathComponent
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if options.backgroundStyle != .none {
-                    TextField("Headline", text: $options.headline, prompt: Text("Leave empty for no headline"))
-                    ColorPicker("Headline Color", selection: $options.headlineColor)
-                    if options.includeApplicationsLink {
-                        Toggle("Show arrow to Applications", isOn: $options.showArrow)
-                        if options.showArrow {
-                            ColorPicker("Arrow Color", selection: $options.arrowColor)
-                        }
-                    }
-                }
+                sliderRow("Width", value: $options.windowWidth, range: 400...1000, step: 10)
+                sliderRow("Height", value: $options.windowHeight, range: 300...700, step: 10)
+                sliderRow("Icon Size", value: $options.iconSize, range: 48...200, step: 4)
+                sliderRow("Text Size", value: $options.textSize, range: 10...16, step: 1)
             }
         } header: {
-            Text("Finder Window Appearance")
+            Text("Finder Window")
         } footer: {
             if options.customizeLayout {
-                Text("The first time you create a DMG, macOS will ask for permission to let PackMate control Finder so it can apply the layout.")
+                Text("macOS asks once for permission to let PackMate control Finder so it can apply this layout.")
                     .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var backgroundSection: some View {
+        Section("Background") {
+            Picker("Style", selection: $options.backgroundStyle) {
+                ForEach(DMGBackgroundStyle.allCases) { style in
+                    Text(style.title).tag(style)
+                }
+            }
+            .pickerStyle(.segmented)
+
+            switch options.backgroundStyle {
+            case .none:
+                EmptyView()
+            case .solid:
+                ColorPicker("Color", selection: $options.backgroundColor, supportsOpacity: false)
+            case .gradient:
+                ColorPicker("Top", selection: $options.gradientStart, supportsOpacity: false)
+                ColorPicker("Bottom", selection: $options.gradientEnd, supportsOpacity: false)
+            case .image:
+                LabeledContent("Image") {
+                    Button {
+                        if let url = FilePicker.chooseFile(types: [.image], message: "Choose a background image"),
+                           let image = NSImage(contentsOf: url) {
+                            backgroundImage = image
+                            options.backgroundImageName = url.lastPathComponent
+                        }
+                    } label: {
+                        Label(
+                            options.backgroundImageName.isEmpty ? "Choose…" : options.backgroundImageName,
+                            systemImage: "photo"
+                        )
+                        .lineLimit(1)
+                    }
+                }
+            }
+        }
+    }
+
+    private var overlaySection: some View {
+        Section("Overlay") {
+            TextField("Headline", text: $options.headline, prompt: Text("None"))
+            ColorPicker("Headline Color", selection: $options.headlineColor)
+            if options.includeApplicationsLink {
+                Toggle("Arrow to Applications", isOn: $options.showArrow)
+                if options.showArrow {
+                    ColorPicker("Arrow Color", selection: $options.arrowColor)
+                }
             }
         }
     }
@@ -203,8 +285,8 @@ struct OptionsForm: View {
     private var signingSection: some View {
         Section {
             Toggle(isOn: $options.signDMG) {
-                Text("Sign DMG (codesign)")
-                Text("A Developer ID certificate is recommended for distribution outside the App Store.")
+                Text("Sign the disk image")
+                Text("Use a Developer ID certificate for distribution outside the App Store.")
             }
             .disabled(signingIdentities.isEmpty)
             .onChange(of: options.signDMG) { _, isOn in
@@ -223,30 +305,45 @@ struct OptionsForm: View {
                     }
                 }
             }
-
-            Toggle("Calculate SHA-256 checksum", isOn: $options.generateChecksum)
-            Toggle("Show in Finder when done", isOn: $options.revealWhenDone)
         } header: {
-            Text("Signing & More")
+            Text("Code Signing")
         }
     }
+
+    private var afterBuildSection: some View {
+        Section("After Building") {
+            Toggle("Calculate SHA-256 checksum", isOn: $options.generateChecksum)
+            Toggle("Show in Finder", isOn: $options.revealWhenDone)
+        }
+    }
+
+    // MARK: - Helpers
 
     private func sliderRow(
         _ title: String,
         value: Binding<Double>,
         range: ClosedRange<Double>,
-        step: Double,
-        unit: String
+        step: Double
     ) -> some View {
         LabeledContent(title) {
-            HStack {
+            HStack(spacing: 8) {
                 Slider(value: value, in: range, step: step)
-                    .frame(minWidth: 160)
-                Text("\(Int(value.wrappedValue)) \(unit)")
+                Text(Int(value.wrappedValue), format: .number)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
-                    .frame(width: 56, alignment: .trailing)
+                    .contentTransition(.numericText())
+                    .frame(width: 36, alignment: .trailing)
             }
         }
+    }
+
+    private func textEditor(_ text: Binding<String>, font: Font) -> some View {
+        TextEditor(text: text)
+            .font(font)
+            .frame(minHeight: 110)
+            .scrollContentBackground(.hidden)
+            .padding(6)
+            .background(.background, in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.quaternary))
     }
 }

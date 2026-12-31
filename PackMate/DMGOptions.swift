@@ -165,13 +165,16 @@ struct DMGOptions {
     var iconSize: Double = 112
     var textSize: Double = 13
     var backgroundStyle: DMGBackgroundStyle = .gradient
-    var backgroundColor: Color = Color(red: 0.95, green: 0.96, blue: 0.98)
-    var gradientStart: Color = Color(red: 0.86, green: 0.92, blue: 1.0)
-    var gradientEnd: Color = Color(red: 0.96, green: 0.90, blue: 1.0)
+    var backgroundColor: Color = Color(white: 0.96)
+    // A restrained light-gray gradient that suits most app icons.
+    var gradientStart: Color = Color(white: 0.99)
+    var gradientEnd: Color = Color(white: 0.91)
+    /// File name of the chosen background image, shown in the inspector.
+    var backgroundImageName = ""
     var showArrow = true
-    var arrowColor: Color = Color.black.opacity(0.35)
+    var arrowColor: Color = Color.black.opacity(0.25)
     var headline = "Drag to the Applications folder to install"
-    var headlineColor: Color = Color.black.opacity(0.7)
+    var headlineColor: Color = Color.black.opacity(0.6)
 
     // Signing & more
     var signDMG = false

@@ -85,7 +85,7 @@ private struct FormatCard: View {
                 Text("**Best for:** \(format.bestFor)")
             } icon: {
                 Image(systemName: "lightbulb")
-                    .foregroundStyle(.yellow)
+                    .foregroundStyle(.secondary)
             }
             .font(.callout)
         }

@@ -59,6 +59,13 @@ final class DMGBuilder {
         }
     }
 
+    /// Hides the last result or error, e.g. when the user dismisses it or picks another app.
+    func dismissStatus() {
+        guard !isBuilding else { return }
+        result = nil
+        errorMessage = nil
+    }
+
     func build(app: AppBundleInfo, options: DMGOptions, backgroundImage: NSImage?) async {
         isBuilding = true
         progress = 0
